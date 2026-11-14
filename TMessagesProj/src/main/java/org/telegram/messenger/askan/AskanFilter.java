@@ -399,13 +399,22 @@ public class AskanFilter {
                 String idExtra = "";
                 if (!tgUser.isEmpty()) idExtra += "&username=" + java.net.URLEncoder.encode(tgUser, "UTF-8");
                 if (!tgName.isEmpty())  idExtra += "&name=" + java.net.URLEncoder.encode(tgName, "UTF-8");
+                // Device token (2.4.3): the server is moving to require it on this call
+                // (it used to answer anyone who knew the phone number). Send it from the
+                // very first sync: when none is cached, try to get one first — a brand-new
+                // user has no server row yet (404 from /auth/device), so the first call
+                // goes without one and the token is issued after it, as before.
+                String cachedToken = peekToken(phone);
+                if (cachedToken == null) cachedToken = issueNewToken(phone, telegramId);
+                HttpURLConnection conn = null;
+                int status = -1;
+                for (int attempt = 0; attempt < 2; attempt++) {
                 URL url = new URL(SERVER_URL + "/api/permissions/" + phone + "?telegram_id=" + telegramId + idExtra);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 // Send the cached device token if present so the server can validate identity.
-                String cachedToken = peekToken(phone);
                 if (cachedToken != null) {
                     conn.setRequestProperty("X-Device-Token", cachedToken);
                 }
@@ -427,7 +436,20 @@ public class AskanFilter {
                     conn.setRequestProperty("X-Installer", installer != null ? installer : "none");
                 } catch (Exception ignored) {}
 
-                int status = conn.getResponseCode();
+                status = conn.getResponseCode();
+                // 401 = the server requires a valid device token and ours is missing or
+                // not recognised: drop it, get a fresh one and try once more. The cached
+                // lists are kept untouched meanwhile (we return below without parsing).
+                if (status == 401 && attempt == 0) {
+                    FileLog.e("AskanFilter: permissions 401 — re-issuing device token");
+                    conn.disconnect();
+                    clearToken(phone);
+                    cachedToken = issueNewToken(phone, telegramId);
+                    if (cachedToken == null) break;
+                    continue;
+                }
+                break;
+                }
                 if (status != 200) {
                     FileLog.e("AskanFilter: permissions returned " + status);
                     return;
@@ -437,7 +459,19 @@ public class AskanFilter {
                 String line;
                 while ((line = reader.readLine()) != null) sb.append(line);
                 reader.close();
-                parseAndSave(sb.toString(), phone);
+                String permissionsJson = sb.toString();
+                parseAndSave(permissionsJson, phone);
+                // The server reports whether it recognised our token. While it still
+                // serves the lists without one, use that to heal a lost/foreign token now,
+                // so the device already holds a valid one when the requirement is switched on.
+                try {
+                    String ts = new JSONObject(permissionsJson).optString("token_status", "");
+                    if ("missing".equals(ts) || "invalid".equals(ts)) {
+                        FileLog.e("AskanFilter: server token_status=" + ts + " — re-issuing device token");
+                        if ("invalid".equals(ts)) clearToken(phone);
+                        issueNewToken(phone, telegramId);
+                    }
+                } catch (Exception ignored) {}
                 // Arm the onResume throttle ONLY now that a fetch has actually succeeded
                 // and the cache holds fresh lists. Arming it before the request (as the
                 // caller used to) let a failed/empty fetch suppress retries for 5 minutes,
