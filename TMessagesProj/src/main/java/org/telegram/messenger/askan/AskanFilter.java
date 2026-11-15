@@ -1757,13 +1757,14 @@ public class AskanFilter {
 
     /**
      * Joins an approved public channel/group for the account that asked, so the customer
-     * finds it in the chat list instead of searching for it again. Bots, users and chats
-     * known only by numeric id are left alone (a bot has nothing to join; an id-only chat is
-     * one the account is already in). Best effort: a failure leaves the notification's link.
+     * finds it in the chat list instead of searching for it again. Bots and users are left
+     * alone (nothing to join); a numeric id is joined when the app knows that chat.
+     * Best effort: a failure leaves the notification's link.
      */
     private void autoJoinApproved(String phone, String chatUsername) {
         final String username = chatUsername.startsWith("@") ? chatUsername.substring(1) : chatUsername;
-        if (username.isEmpty() || username.matches("-?\\d+")) return;
+        if (username.isEmpty()) return;
+        final boolean byId = username.matches("-?\\d+");
         org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
             try {
                 int account = -1;
@@ -1776,17 +1777,30 @@ public class AskanFilter {
                 if (account < 0) return;
                 final int acc = account;
                 final org.telegram.messenger.MessagesController mc = org.telegram.messenger.MessagesController.getInstance(acc);
+                if (byId) {
+                    // Requests made from a channel the app opened carry its numeric id (as
+                    // stored by the block sheet): join it if the app knows that chat.
+                    long id = Long.parseLong(username);
+                    if (id > 0 && mc.getUser(id) != null) return; // a bot or user
+                    long chatId = Math.abs(id);
+                    if (chatId > 1000000000000L) chatId -= 1000000000000L; // -100... form
+                    joinIfNotIn(mc, acc, mc.getChat(chatId), username);
+                    return;
+                }
                 mc.getUserNameResolver().resolve(username, peerId -> {
                     if (peerId == null || peerId >= 0) return; // bot or user: nothing to join
-                    TLRPC.Chat chat = mc.getChat(-peerId);
-                    if (chat == null || chat.kicked || !org.telegram.messenger.ChatObject.isNotInChat(chat)) return;
-                    mc.addUserToChat(chat.id, UserConfig.getInstance(acc).getCurrentUser(), 0, null, null, null);
-                    FileLog.d("AskanFilter: auto-joined approved chat " + username);
+                    joinIfNotIn(mc, acc, mc.getChat(-peerId), username);
                 });
             } catch (Throwable e) {
                 FileLog.e("AskanFilter: auto-join failed", e);
             }
         });
+    }
+
+    private static void joinIfNotIn(org.telegram.messenger.MessagesController mc, int acc, TLRPC.Chat chat, String label) {
+        if (chat == null || chat.kicked || !org.telegram.messenger.ChatObject.isNotInChat(chat)) return;
+        mc.addUserToChat(chat.id, UserConfig.getInstance(acc).getCurrentUser(), 0, null, null, null);
+        FileLog.d("AskanFilter: auto-joined approved chat " + label);
     }
 
     public void checkRequestStatusChanges(String phone, long telegramId) {
