@@ -1755,6 +1755,40 @@ public class AskanFilter {
     }
     private static final String NOTIF_CHANNEL_ASKAN = "askan_requests";
 
+    /**
+     * Joins an approved public channel/group for the account that asked, so the customer
+     * finds it in the chat list instead of searching for it again. Bots, users and chats
+     * known only by numeric id are left alone (a bot has nothing to join; an id-only chat is
+     * one the account is already in). Best effort: a failure leaves the notification's link.
+     */
+    private void autoJoinApproved(String phone, String chatUsername) {
+        final String username = chatUsername.startsWith("@") ? chatUsername.substring(1) : chatUsername;
+        if (username.isEmpty() || username.matches("-?\\d+")) return;
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+            try {
+                int account = -1;
+                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    UserConfig uc = UserConfig.getInstance(a);
+                    if (!uc.isClientActivated()) continue;
+                    TLRPC.User me = uc.getCurrentUser();
+                    if (me != null && phone != null && phone.equals(me.phone)) { account = a; break; }
+                }
+                if (account < 0) return;
+                final int acc = account;
+                final org.telegram.messenger.MessagesController mc = org.telegram.messenger.MessagesController.getInstance(acc);
+                mc.getUserNameResolver().resolve(username, peerId -> {
+                    if (peerId == null || peerId >= 0) return; // bot or user: nothing to join
+                    TLRPC.Chat chat = mc.getChat(-peerId);
+                    if (chat == null || chat.kicked || !org.telegram.messenger.ChatObject.isNotInChat(chat)) return;
+                    mc.addUserToChat(chat.id, UserConfig.getInstance(acc).getCurrentUser(), 0, null, null, null);
+                    FileLog.d("AskanFilter: auto-joined approved chat " + username);
+                });
+            } catch (Throwable e) {
+                FileLog.e("AskanFilter: auto-join failed", e);
+            }
+        });
+    }
+
     public void checkRequestStatusChanges(String phone, long telegramId) {
         fetchMyRequests(phone, telegramId, requests -> {
             // Scoped to the phone this poll is for, not to whichever account happens
@@ -1790,6 +1824,7 @@ public class AskanFilter {
                                 synchronized (AskanFilter.this) {
                                     userAllow.add(req.chatUsername);
                                 }
+                                autoJoinApproved(phone, req.chatUsername);
                             }
                         } else {
                             title = "הגישה ל" + subject + " לא אושרה";
