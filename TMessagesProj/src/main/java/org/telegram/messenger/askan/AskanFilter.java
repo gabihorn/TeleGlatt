@@ -39,7 +39,7 @@ import java.util.Set;
 
 public class AskanFilter {
 
-    private static final String SERVER_URL = "https://api.askansmart.com";
+    private static final String SERVER_URL = "https://teleglatt-api.askan.co.il";
     private static final String PREFS_NAME = "askan_filter";
 
     public static long lastPermissionsFetch = 0;

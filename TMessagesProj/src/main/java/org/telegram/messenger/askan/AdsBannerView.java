@@ -34,7 +34,7 @@ import java.net.URL;
  */
 public class AdsBannerView extends FrameLayout {
 
-    private static final String IMAGE_BASE = "https://api.askansmart.com";
+    private static final String IMAGE_BASE = "https://teleglatt-api.askan.co.il";
     private static final int HEIGHT_DP = 56;
 
     private final ImageView imageView;

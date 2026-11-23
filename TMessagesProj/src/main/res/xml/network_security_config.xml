@@ -9,5 +9,6 @@
     <!-- Askan API must always use HTTPS — cleartext explicitly blocked -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">askansmart.com</domain>
+        <domain includeSubdomains="true">askan.co.il</domain>
     </domain-config>
 </network-security-config>

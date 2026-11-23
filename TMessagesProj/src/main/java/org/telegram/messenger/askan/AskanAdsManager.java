@@ -27,8 +27,8 @@ import java.util.Set;
 public class AskanAdsManager {
 
     private static final String TAG = "AskanAds";
-    private static final String ADS_URL = "https://api.askansmart.com/api/ads";
-    private static final String IMAGE_BASE = "https://api.askansmart.com";
+    private static final String ADS_URL = "https://teleglatt-api.askan.co.il/api/ads";
+    private static final String IMAGE_BASE = "https://teleglatt-api.askan.co.il";
     private static final long REFRESH_MS = 30 * 60 * 1000L; // 30 min
     private static final String PREFS_NAME = "askan_ads";
     private static final String KEY_AD_JSON = "ad_json";
