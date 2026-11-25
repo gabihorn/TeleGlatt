@@ -2142,6 +2142,30 @@ public class AskanFilter {
         return false; // channel never seen → remain fail-CLOSED
     }
 
+    /**
+     * Saved files (storage usage screen, downloads list) from a chat the filter blocks must not
+     * open from there. dialogId 0 means the file's chat is unknown: hide it (fail-closed).
+     * Private chats and secret chats are allowed unless the user is explicitly blocked.
+     */
+    public boolean isSavedMediaBlocked(int account, long dialogId) {
+        if (dialogId == 0) return true;
+        if (org.telegram.messenger.DialogObject.isEncryptedDialog(dialogId)) return false;
+        MessagesController mc = MessagesController.getInstance(account);
+        if (dialogId > 0) {
+            return isUserBlocked(mc.getUser(dialogId));
+        }
+        long chatId = -dialogId;
+        TLRPC.Chat chat = mc.getChat(chatId);
+        if (chat == null) return !isExplicitlyAllowedById(String.valueOf(chatId));
+        return isChatBlocked(chat, mc.getChatFull(chatId));
+    }
+
+    /** Same, for a message in the downloads list: also honours the filter-level media rules. */
+    public boolean isSavedMediaBlocked(int account, org.telegram.messenger.MessageObject m) {
+        if (m == null) return true;
+        return isSavedMediaBlocked(account, m.getDialogId()) || shouldHideMedia(account, m.messageOwner);
+    }
+
     public synchronized boolean isUserBlocked(TLRPC.User user) {
         if (user == null) return false;
 

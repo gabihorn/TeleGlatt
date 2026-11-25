@@ -377,6 +377,10 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     }
 
     private void updateListInternal(boolean animated, ArrayList<MessageObject> currentLoadingFilesTmp, ArrayList<MessageObject> recentLoadingFilesTmp) {
+        // Askan: files from chats the filter blocks do not appear in the downloads list
+        org.telegram.messenger.askan.AskanFilter askanFilter = org.telegram.messenger.askan.AskanFilter.getInstance();
+        currentLoadingFilesTmp.removeIf(m -> askanFilter.isSavedMediaBlocked(currentAccount, m));
+        recentLoadingFilesTmp.removeIf(m -> askanFilter.isSavedMediaBlocked(currentAccount, m));
         if (animated) {
             int oldDownloadingFilesHeader = downloadingFilesHeader;
             int oldDownloadingFilesStartRow = downloadingFilesStartRow;

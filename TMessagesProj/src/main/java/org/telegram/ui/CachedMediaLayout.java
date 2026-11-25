@@ -730,7 +730,11 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     files = cacheModel.stories;
                 }
                 if (files != null) {
+                    org.telegram.messenger.askan.AskanFilter askanFilter = org.telegram.messenger.askan.AskanFilter.getInstance();
+                    int account = parentFragment.getCurrentAccount();
                     for (int i = 0; i < files.size(); i++) {
+                        // Askan: no browsing saved media of chats the filter blocks
+                        if (askanFilter.isSavedMediaBlocked(account, files.get(i).dialogId)) continue;
                         itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, files.get(i)));
                     }
                 }
