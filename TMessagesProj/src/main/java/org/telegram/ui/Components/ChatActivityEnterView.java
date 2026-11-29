@@ -6391,6 +6391,12 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void setAllowStickersAndGifs(boolean needAnimatedEmoji, boolean needStickers, boolean needGifs, boolean waitingForKeyboardOpen) {
+        if (org.telegram.messenger.askan.AskanFilter.areKeyboardStickersHidden()) {
+            // Askan filter "stickers = hide": plain emoji only.
+            needAnimatedEmoji = false;
+            needStickers = false;
+            needGifs = false;
+        }
         if ((allowStickers != needStickers || allowGifs != needGifs) && emojiView != null) {
             if (emojiViewVisible && !waitingForKeyboardOpen) {
                 removeEmojiViewAfterAnimation = true;
@@ -12010,6 +12016,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         if (emojiView != null) {
             return;
+        }
+        if (org.telegram.messenger.askan.AskanFilter.areKeyboardStickersHidden()) {
+            allowAnimatedEmoji = false;
+            allowStickers = false;
+            allowGifs = false;
         }
         emojiView = new EmojiView(parentFragment, allowAnimatedEmoji, true, true, getContext(), true, info, sizeNotifierLayout, shouldDrawBackground, resourcesProvider, emojiViewFrozen, windowInsetsInAppController != null) {
             @Override

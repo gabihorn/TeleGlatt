@@ -289,6 +289,13 @@ public class EmojiView extends FrameLayout implements
     }
 
     public void setAllow(boolean allowEmoji, boolean allowStickers, boolean allowGifs, boolean animated) {
+        // Askan filter "stickers = hide": emoji tab only (the GIF placeholder tab
+        // exists only to keep stickers at position 2, so it goes too).
+        final boolean askanEmojiOnly = org.telegram.messenger.askan.AskanFilter.areKeyboardStickersHidden();
+        if (askanEmojiOnly) {
+            allowStickers = false;
+            allowGifs = false;
+        }
         currentTabs.clear();
         for (int i = 0; i < allTabs.size(); i++) {
             if (allTabs.get(i).type == TAB_EMOJI && allowEmoji) {
@@ -296,7 +303,7 @@ public class EmojiView extends FrameLayout implements
             }
             // Askan: always keep GIF tab in structure (position 1) so stickers stay at position 2.
             // The tab button is hidden via View.GONE; content is empty when allowGifs=false.
-            if (allTabs.get(i).type == TAB_GIFS) {
+            if (allTabs.get(i).type == TAB_GIFS && !askanEmojiOnly) {
                 currentTabs.add(allTabs.get(i));
             }
             if (allTabs.get(i).type == TAB_STICKERS && allowStickers) {
@@ -310,7 +317,7 @@ public class EmojiView extends FrameLayout implements
             pager.setAdapter(null);
             pager.setAdapter(emojiPagerAdapter);
             if (typeTabs != null) {
-                typeTabs.setTabHidden(1, true); // Askan: GIF tab (position 1) always hidden
+                if (currentTabs.size() > 1) typeTabs.setTabHidden(1, true); // Askan: GIF tab (position 1) always hidden
                 typeTabs.setViewPager(pager);
             }
         }

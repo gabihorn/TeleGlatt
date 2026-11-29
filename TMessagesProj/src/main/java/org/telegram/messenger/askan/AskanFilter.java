@@ -1191,6 +1191,15 @@ public class AskanFilter {
 
     public synchronized String getFilterLevel() { return filterLevel; }
 
+    /**
+     * Filter option "stickers" = hide: the keyboard shows plain emoji only — no
+     * stickers tab, no animated (custom) emoji packs, no sticker suggestions while
+     * typing. Stickers others send in chats are untouched.
+     */
+    public static boolean areKeyboardStickersHidden() {
+        return "hide".equals(getInstance().getFilterOption(AskanFilterLevels.STICKERS));
+    }
+
     public static final String HIDDEN_MEDIA_TEXT = "🚫 מדיה מוסתרת לפי הגדרות הסינון";
 
     /**

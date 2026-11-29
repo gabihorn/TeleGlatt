@@ -39,7 +39,7 @@ public class AskanFilterSettingsActivity extends BaseFragment {
 
     private static final String[][] GROUPS = {
             {"מדיה", AskanFilterLevels.MEDIA_BLUR, AskanFilterLevels.VIDEOS, AskanFilterLevels.PRIVATE_MEDIA,
-                    AskanFilterLevels.GROUP_MEDIA, AskanFilterLevels.FORWARDED_MEDIA},
+                    AskanFilterLevels.GROUP_MEDIA, AskanFilterLevels.FORWARDED_MEDIA, AskanFilterLevels.STICKERS},
             {"פרופילים וסטוריז", AskanFilterLevels.STORIES, AskanFilterLevels.PROFILE_PHOTOS},
             {"קבוצות ובוטים", AskanFilterLevels.BASIC_GROUPS, AskanFilterLevels.MINI_APPS,
                     AskanFilterLevels.FOREIGN_IFRAMES},

@@ -24,6 +24,7 @@ public final class AskanFilterLevels {
     public static final String BASIC_GROUPS    = "basic_groups";
     public static final String MINI_APPS       = "mini_apps";
     public static final String FOREIGN_IFRAMES = "foreign_iframes";
+    public static final String STICKERS        = "stickers";
 
     /** option → (value → restriction flags). B is at least as strict as A when B ⊇ A. */
     public static final Map<String, Map<String, List<String>>> OPTIONS = new LinkedHashMap<>();
@@ -57,6 +58,7 @@ public final class AskanFilterLevels {
         opt(BASIC_GROUPS, "קבוצות קטנות", "open", "open", f(), "request", f("request"));
         opt(MINI_APPS, "מיני-אפליקציות של בוטים", "allow", "allow", f(), "block", f("block"));
         opt(FOREIGN_IFRAMES, "אתרים זרים בתוך מיני-אפליקציה", "allow", "allow", f(), "block", f("block"));
+        opt(STICKERS, "סטיקרים ואימוג׳ים מונפשים במקלדת", "show", "show", f(), "hide", f("hide"));
 
         VALUE_LABELS.put("show", "מוצג");
         VALUE_LABELS.put("hide", "מוסתר");
